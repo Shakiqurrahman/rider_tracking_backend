@@ -1,0 +1,97 @@
+[
+  {
+    "id": "dropTable.EmailVerificationCode",
+    "label": "Drop table \"EmailVerificationCode\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "EmailVerificationCode"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"EmailVerificationCode\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"EmailVerificationCode\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"EmailVerificationCode\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"EmailVerificationCode\"",
+        "sql": "DROP TABLE \"public\".\"EmailVerificationCode\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"EmailVerificationCode\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"EmailVerificationCode\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"EmailVerificationCode\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.User.emailVerifiedAt",
+    "label": "Drop column \"emailVerifiedAt\" from \"User\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "emailVerifiedAt",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"emailVerifiedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "emailVerifiedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"emailVerifiedAt\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"emailVerifiedAt\"",
+        "sql": "ALTER TABLE \"public\".\"User\" DROP COLUMN \"emailVerifiedAt\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"emailVerifiedAt\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "emailVerifiedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"emailVerifiedAt\" on \"User\""
+        }
+      }
+    ]
+  }
+]

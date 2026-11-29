@@ -71,40 +71,10 @@ const logoutAllSessions = catchAsync(async (req, res) => {
     });
 });
 
-const verifyEmail = catchAsync(async (req, res) => {
-    const { email, code } = authValidation.verifyEmailSchema.parse(req.body);
-
-    const message = await authService.verifyEmail(email, code);
-
-    sendResponse(res, {
-        statusCode: status.OK,
-        success: true,
-        message: "Email Verification Successful",
-        data: message,
-    });
-});
-
-const resendVerificationEmail = catchAsync(async (req, res) => {
-    const { email } = authValidation.resendVerificationEmailSchema.parse(
-        req.body,
-    );
-
-    const message = await authService.resendVerificationEmail(email);
-
-    sendResponse(res, {
-        statusCode: status.OK,
-        success: true,
-        message: "Resend Verification Email successfully Sent!",
-        data: message,
-    });
-});
-
 export const reportController = {
     registerUser,
     loginUser,
     refreshAccessToken,
     logoutUser,
     logoutAllSessions,
-    verifyEmail,
-    resendVerificationEmail,
 };

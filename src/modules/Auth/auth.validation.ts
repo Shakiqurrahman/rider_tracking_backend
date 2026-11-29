@@ -34,21 +34,10 @@ const logoutAllSessionsSchema = z.object({
     userId: z.string().uuid(),
 });
 
-const verifyEmailSchema = z.object({
-    email: emailSchema,
-    code: z.string().regex(/^\d{6}$/, "Code must be 6 digits."),
-});
-
-const resendVerificationEmailSchema = z.object({
-    email: emailSchema,
-});
-
 export const authValidation = {
     registerUserSchema,
     loginUserSchema,
     refreshAccessTokenSchema,
     logoutUserSchema,
     logoutAllSessionsSchema,
-    verifyEmailSchema,
-    resendVerificationEmailSchema,
 };

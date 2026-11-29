@@ -2,22 +2,14 @@ import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { db } from "../../prisma/db";
 import { AppError } from "../../utils/AppError";
+
 import { prisma } from "../../utils/prisma";
 import {
     createAccessToken,
-    createEmailCode,
     createRefreshToken,
-    EMAIL_CODE_MAX_ATTEMPTS,
-    EMAIL_CODE_RESEND_DELAY_MS,
-    EMAIL_CODE_TTL_MS,
-    getEmailCodeSecret,
-    getSmtpConfig,
-    hashEmailCode,
     hashRefreshToken,
-    matchesEmailCode,
     PASSWORD_HASH_ROUNDS,
     removePassword,
-    sendVerificationEmail,
     verifyRefreshToken,
 } from "./auth.helpers";
 import { type LoginPayload, type RegisterPayload } from "./auth.interfaces";
@@ -44,9 +36,6 @@ const registerUser = async (payload: RegisterPayload) => {
         );
     }
 
-    getSmtpConfig();
-    getEmailCodeSecret();
-
     const existingUser = await prisma.User.where({ email }).first();
     if (existingUser) {
         throw new AppError(409, "An account with this email already exists.");
@@ -58,32 +47,14 @@ const registerUser = async (payload: RegisterPayload) => {
     }
 
     const password = await bcrypt.hash(payload.password, PASSWORD_HASH_ROUNDS);
-    const code = createEmailCode();
-    const now = new Date();
-
-    const user = await db.transaction(async (tx) => {
-        const newUser = await tx.orm.public.User.create({
-            name,
-            username,
-            email,
-            password,
-        });
-
-        await tx.orm.public.EmailVerificationCode.create({
-            userId: newUser.id,
-            codeHash: hashEmailCode(code).toString("hex"),
-            expiresAt: new Date(now.getTime() + EMAIL_CODE_TTL_MS),
-        });
-
-        return newUser;
+    const user = await prisma.User.create({
+        name,
+        username,
+        email,
+        password,
     });
 
-    await sendVerificationEmail(email, name, code);
-
-    return {
-        user: removePassword(user),
-        message: "Account created. Check your email for the verification code.",
-    };
+    return { user: removePassword(user) };
 };
 
 const loginUser = async (payload: LoginPayload) => {
@@ -96,10 +67,6 @@ const loginUser = async (payload: LoginPayload) => {
         !(await bcrypt.compare(payload.password, user.password))
     ) {
         throw new AppError(401, "Invalid email or password.");
-    }
-
-    if (!user.emailVerifiedAt) {
-        throw new AppError(403, "Verify your email before signing in.");
     }
 
     const familyId = randomUUID();
@@ -164,7 +131,7 @@ const refreshAccessToken = async (refreshToken: string) => {
         const user = await tx.orm.public.User.where({
             id: storedToken.userId,
         }).first();
-        if (!user || user.isDeleted || !user.emailVerifiedAt) {
+        if (!user || user.isDeleted) {
             await tx.orm.public.RefreshToken.where({
                 familyId: storedToken.familyId,
             })
@@ -237,152 +204,10 @@ const logoutAllSessions = async (userId: string): Promise<void> => {
         .updateAll({ revokedAt: new Date() });
 };
 
-const verifyEmail = async (emailInput: string, codeInput: string) => {
-    const email = emailInput;
-    const codeValue = codeInput.trim();
-
-    if (!/^\d{6}$/.test(codeValue)) {
-        throw new AppError(400, "Invalid or expired verification code.");
-    }
-
-    const outcome = await db.transaction(async (tx) => {
-        const user = await tx.orm.public.User.where({ email })
-            .forNoKeyUpdate()
-            .first();
-        if (!user || user.isDeleted) {
-            return { error: "invalid" as const };
-        }
-
-        if (user.emailVerifiedAt) {
-            return { user };
-        }
-
-        const now = new Date();
-        const challenge = await tx.orm.public.EmailVerificationCode.where({
-            userId: user.id,
-        })
-            .where((verification) => verification.consumedAt.eq(null))
-            .orderBy((verification) => verification.createdAt.desc())
-            .forUpdate()
-            .first();
-
-        if (
-            !challenge ||
-            challenge.expiresAt <= now ||
-            challenge.attempts >= EMAIL_CODE_MAX_ATTEMPTS
-        ) {
-            return { error: "invalid" as const };
-        }
-
-        if (!matchesEmailCode(codeValue, challenge.codeHash)) {
-            const attempts = challenge.attempts + 1;
-            const update =
-                attempts >= EMAIL_CODE_MAX_ATTEMPTS
-                    ? { attempts, consumedAt: now }
-                    : { attempts };
-
-            await tx.orm.public.EmailVerificationCode.where({
-                id: challenge.id,
-            }).update(update);
-            return { error: "invalid" as const };
-        }
-
-        await tx.orm.public.EmailVerificationCode.where({
-            id: challenge.id,
-        }).update({ consumedAt: now });
-
-        const verifiedUser = await tx.orm.public.User.where({
-            id: user.id,
-        }).update({ emailVerifiedAt: now });
-
-        if (!verifiedUser) {
-            return { error: "invalid" as const };
-        }
-
-        return { user: verifiedUser };
-    });
-
-    if ("error" in outcome) {
-        throw new AppError(400, "Invalid or expired verification code.");
-    }
-
-    return {
-        user: removePassword(outcome.user),
-        message: "Email verified successfully.",
-    };
-};
-
-const resendVerificationEmail = async (emailInput: string) => {
-    const email = emailInput;
-    const user = await prisma.User.where({ email }).first();
-
-    if (!user || user.isDeleted || user.emailVerifiedAt) {
-        return {
-            message: "If the account needs verification, a code will be sent.",
-        };
-    }
-
-    getSmtpConfig();
-    getEmailCodeSecret();
-
-    const code = createEmailCode();
-    const now = new Date();
-
-    const shouldSend = await db.transaction(async (tx) => {
-        const lockedUser = await tx.orm.public.User.where({ id: user.id })
-            .forNoKeyUpdate()
-            .first();
-
-        if (!lockedUser || lockedUser.isDeleted || lockedUser.emailVerifiedAt) {
-            return false;
-        }
-
-        const latestChallenge = await tx.orm.public.EmailVerificationCode.where(
-            { userId: user.id },
-        )
-            .orderBy((verification) => verification.createdAt.desc())
-            .first();
-
-        if (
-            latestChallenge &&
-            now.getTime() - latestChallenge.createdAt.getTime() <
-                EMAIL_CODE_RESEND_DELAY_MS
-        ) {
-            return false;
-        }
-
-        await tx.orm.public.EmailVerificationCode.where({ userId: user.id })
-            .where((verification) => verification.consumedAt.eq(null))
-            .updateAll({ consumedAt: now });
-
-        await tx.orm.public.EmailVerificationCode.create({
-            userId: user.id,
-            codeHash: hashEmailCode(code).toString("hex"),
-            expiresAt: new Date(now.getTime() + EMAIL_CODE_TTL_MS),
-        });
-
-        return true;
-    });
-
-    if (!shouldSend) {
-        return {
-            message: "If the account needs verification, a code will be sent.",
-        };
-    }
-
-    await sendVerificationEmail(user.email, user.name, code);
-
-    return {
-        message: "If the account needs verification, a code will be sent.",
-    };
-};
-
 export const authService = {
     registerUser,
     loginUser,
     refreshAccessToken,
     logoutUser,
     logoutAllSessions,
-    verifyEmail,
-    resendVerificationEmail,
 };
