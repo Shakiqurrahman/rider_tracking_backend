@@ -20,18 +20,49 @@ enum ReportStatus {
   REJECTED
 }
 
-model User {
-  id        Uuid               @id @onCreate(uuid())
-  name      String
-  username  String             @unique
-  email     String             @unique
-  password  String
-  isDeleted Boolean            @default(false)
-  role      USER_ROLE          @default(USER)
+model RefreshToken {
+  id        Uuid      @id @onCreate(uuid())
+  userId    Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  familyId  Uuid
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now()) @onCreate(now())
 
-  rider     Rider?
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  @@index([userId, expiresAt])
+  @@index([familyId])
+}
+
+model EmailVerificationCode {
+  id         Uuid      @id @onCreate(uuid())
+  userId     Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now()) @onCreate(now())
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model User {
+  id              Uuid      @id @onCreate(uuid())
+  name            String
+  username        String    @unique
+  email           String    @unique
+  password        String
+  emailVerifiedAt DateTime?
+  isDeleted       Boolean   @default(false)
+  role            USER_ROLE @default(USER)
+
+  rider                  Rider?
+  refreshTokens          RefreshToken[]
+  emailVerificationCodes EmailVerificationCode[]
+  createdAt              DateTime   @default(now()) @onCreate(now())
+  updatedAt              temporal.UpdatedAt
 
   @@index([role])
 }
