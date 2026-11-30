@@ -9,6 +9,8 @@ import { AppError } from "../utils/AppError";
 import { logger } from "../utils/logger";
 
 import { env } from "../config/config";
+import { ZodError } from "zod";
+import status from "http-status";
 
 export const errorHandler = (
   err: unknown,
@@ -20,6 +22,14 @@ export const errorHandler = (
     res.status(err.statusCode).json({
       success: false,
       message: err.message,
+    });
+
+    return;
+  } else if (err instanceof ZodError) {
+    res.status(status.BAD_REQUEST).json({
+      success: false,
+      message: "Validation failed",
+      errors: err.issues,
     });
 
     return;
