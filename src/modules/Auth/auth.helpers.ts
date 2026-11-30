@@ -25,6 +25,18 @@ const getAccessTokenSecret = (): string =>
 const getRefreshTokenSecret = (): string =>
     requiredSecret(config.REFRESH_TOKEN_SECRET, "REFRESH_TOKEN_SECRET");
 
+export const verifyAccessToken = (token: string) => {
+    try {
+        return jwtHelpers.verifyToken(token, getAccessTokenSecret());
+    } catch (error) {
+        if (error instanceof JsonWebTokenError) {
+            throw new AppError(401, "Invalid access token.");
+        }
+
+        throw error;
+    }
+};
+
 export const hashRefreshToken = (token: string): string =>
     createHash("sha256").update(token).digest("hex");
 
