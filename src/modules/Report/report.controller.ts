@@ -17,7 +17,7 @@ const getAllReports = catchAsync(async (req, res) => {
 const createReport = catchAsync(async (req, res) => {
   const reportData = req.body;
   const newReport = await reportService.createReport(reportData);
-  
+
   sendResponse(res, {
     statusCode: status.CREATED,
     success: true,
@@ -26,7 +26,33 @@ const createReport = catchAsync(async (req, res) => {
   });
 });
 
+const updateReport = catchAsync(async (req, res) => {
+  const reportId = req.params.reportId;
+  const reportData = req.body;
+  const updatedReport = await reportService.updateReport(reportId as string, reportData);
+
+  sendResponse(res, {
+    statusCode: status.OK,
+    success: true,
+    message: "Report updated successfully",
+    data: updatedReport,
+  });
+});
+
+const deleteReport = catchAsync(async (req, res) => {
+  const reportId = req.params.reportId;
+  await reportService.deleteReport(reportId as string);
+
+  sendResponse(res, {
+    statusCode: status.OK,
+    success: true,
+    message: "Report deleted successfully",
+  });
+});
+
 export const reportController = {
   getAllReports,
   createReport,
+  updateReport,
+  deleteReport,
 };
