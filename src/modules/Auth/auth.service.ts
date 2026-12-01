@@ -84,7 +84,6 @@ const loginUser = async (payload: LoginPayload) => {
     return {
         user: removePassword(user),
         accessToken,
-        refreshToken: refresh.token,
     };
 };
 

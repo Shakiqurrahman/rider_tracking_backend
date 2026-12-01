@@ -18,6 +18,7 @@ const registerUser = catchAsync(async (req, res) => {
 });
 
 const loginUser = catchAsync(async (req, res) => {
+    console.log("Request body:", req.body); // Debugging line
     const payload = authValidation.loginUserSchema.parse(req.body);
 
     const result = await authService.loginUser(payload);

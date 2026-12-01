@@ -262,6 +262,9 @@ importers:
       prisma:
         specifier: 8.0.0-rc.36
         version: 8.0.0-rc.36(arktype@2.2.9)(bare-buffer@3.7.2)(magicast@0.5.5)(typanion@3.14.0)(typescript@7.0.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.0)(zod@4.6.7)
+      prisma8-studio:
+        specifier: ^1.0.1
+        version: 1.0.1
       supertest:
         specifier: ^7.3.2
         version: 7.3.2
@@ -2022,6 +2025,11 @@ packages:
   pretty-ms@9.3.1:
     resolution: {integrity: sha512-HzMy3Geq23nVALD/M2LliU+F+M+gVNsvkQWWqeBZ8HDiCgzo6YPJ/Omrmtq24EFrIsk0a3EkQGEd7bDOo+IhGA==}
     engines: {node: '>=18'}
+
+  prisma8-studio@1.0.1:
+    resolution: {integrity: sha512-YByoCVs/RXCiuJnxfAKKjyYQSzdTb81ni+XCtnTSeix4dK5SVDor9VHm1FpQc22dNmbOAbBhjJ/uGdaSlw7zaw==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   prisma@8.0.0-rc.36:
     resolution: {integrity: sha512-cp3zcOTW0PJGBQZ43uJ6mvy2wD+BfUtu8W21bVsi2R1H2UD7e3IFak55lw84FPCaBzNQykzmng26JD9qlO1eaA==}
@@ -4017,6 +4025,10 @@ snapshots:
   pretty-ms@9.3.1:
     dependencies:
       parse-ms: 4.0.0
+
+  prisma8-studio@1.0.1:
+    dependencies:
+      dotenv: 18.0.10
 
   prisma@8.0.0-rc.36(arktype@2.2.9)(bare-buffer@3.7.2)(magicast@0.5.5)(typanion@3.14.0)(typescript@7.0.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.0)(zod@4.6.7):
     dependencies:

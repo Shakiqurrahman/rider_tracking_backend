@@ -1,5 +1,7 @@
 allowBuilds:
   esbuild: false
+minimumReleaseAgeExclude:
+  - prisma8-studio@1.0.0 || 1.0.1
 permissions:
   '@prisma/orm-postgres':
     skills: false

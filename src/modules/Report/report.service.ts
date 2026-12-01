@@ -8,7 +8,42 @@ const getAllReports = async () => {
   return reports;
 };
 
-const createReport = async (reportData: Report) => {
+const getReportById = async (reportId: string) => {
+  const report = await prisma.Report.where({ id: reportId, isDeleted: false })
+    .include("rider")
+    .firstOrThrow();
+
+  if (!report) {
+    throw new AppError(status.NOT_FOUND, "Report not found.");
+  }
+
+  if(report.rider && report.rider.status !== "ACTIVE") {
+    throw new AppError(status.NOT_FOUND, "You are not authorized to view this report.");
+  }
+
+  return report;
+};
+
+const createReport = async (userId: string, reportData: Report) => {
+  const user = await prisma.User.where({ id: userId, isDeleted: false })
+    .include("rider")
+    .firstOrThrow();
+
+  if (!user) {
+    throw new AppError(
+      status.NOT_FOUND,
+      "You are not authorized to create a report.",
+    );
+  }
+  if (
+    user.role !== "ADMIN" &&
+    (!user.rider || user.rider.status !== "ACTIVE")
+  ) {
+    throw new AppError(
+      status.FORBIDDEN,
+      "Only admins and active riders can create daily reports.",
+    );
+  }
   const existingReport = await prisma.Report.where({
     deliverDate: reportData.deliverDate,
     riderId: reportData.riderId,
@@ -90,6 +125,7 @@ const deleteReport = async (reportId: string) => {
 
 export const reportService = {
   getAllReports,
+  getReportById,
   createReport,
   updateReport,
   deleteReport,
