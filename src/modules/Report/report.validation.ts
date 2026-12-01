@@ -1,10 +1,10 @@
 import z from "zod";
 
 const createReportSchema = z.object({
-  deliverDate: z.coerce.date(),
+  deliverDate: z.string(),
   ordersDelivered: z.number().int().nonnegative(),
   cancelledOrders: z.number().int().nonnegative(),
-  totalHours: z.number().int().positive(),
+  totalHours: z.number().positive(),
   notes: z.string().optional(),
   status: z.enum(["PENDING", "COMPLETED", "REJECTED"]).default("PENDING"),
 //   riderId: z.string().uuid(),

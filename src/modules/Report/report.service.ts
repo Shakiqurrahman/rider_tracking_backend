@@ -2,6 +2,7 @@ import status from "http-status";
 import type { Report } from "../../types/model.types";
 import { AppError } from "../../utils/AppError";
 import { prisma } from "../../utils/prisma";
+import { log } from "console";
 
 const getAllReports = async () => {
   const reports = await prisma.Report.all();
@@ -17,8 +18,11 @@ const getReportById = async (reportId: string) => {
     throw new AppError(status.NOT_FOUND, "Report not found.");
   }
 
-  if(report.rider && report.rider.status !== "ACTIVE") {
-    throw new AppError(status.NOT_FOUND, "You are not authorized to view this report.");
+  if (report.rider && report.rider.status !== "ACTIVE") {
+    throw new AppError(
+      status.NOT_FOUND,
+      "You are not authorized to view this report.",
+    );
   }
 
   return report;
@@ -27,7 +31,7 @@ const getReportById = async (reportId: string) => {
 const createReport = async (userId: string, reportData: Report) => {
   const user = await prisma.User.where({ id: userId, isDeleted: false })
     .include("rider")
-    .firstOrThrow();
+    .first();
 
   if (!user) {
     throw new AppError(
@@ -48,7 +52,7 @@ const createReport = async (userId: string, reportData: Report) => {
     deliverDate: reportData.deliverDate,
     riderId: reportData.riderId,
     isDeleted: false,
-  }).firstOrThrow();
+  }).first();
 
   if (existingReport) {
     throw new AppError(
@@ -57,7 +61,13 @@ const createReport = async (userId: string, reportData: Report) => {
     );
   }
 
-  const newReport = await prisma.Report.create(reportData);
+  console.log("Creating report with data:", user); // Debugging line
+
+  const newReport = await prisma.Report.create({
+    ...reportData,
+    riderId: user.rider?.id as string,
+  });
+  console.log("New report created:", newReport); // Debugging line
   return newReport;
 };
 

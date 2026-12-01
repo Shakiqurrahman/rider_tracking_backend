@@ -2,6 +2,8 @@ import status from "http-status";
 import catchAsync from "../../utils/catchAsync";
 import sendResponse from "../../utils/sendResponse";
 import { reportService } from "./report.service";
+import { reportValidation } from "./report.validation";
+import type { Report } from "../../types/model.types";
 
 const getAllReports = catchAsync(async (req, res) => {
   const reports = await reportService.getAllReports();
@@ -24,11 +26,15 @@ const getReportById = catchAsync(async (req, res) => {
     message: "Report retrieved successfully",
     data: report,
   });
-}); 
+});
 
 const createReport = catchAsync(async (req, res) => {
-  const reportData = req.body;
-  const newReport = await reportService.createReport(req?.user?.userId as string, reportData);
+  const reportData = reportValidation.createReport.parse(req.body);
+  console.log("Report data:", reportData); // Debugging line
+  const newReport = await reportService.createReport(
+    req?.user?.userId as string,
+    reportData,
+  );
 
   sendResponse(res, {
     statusCode: status.CREATED,
