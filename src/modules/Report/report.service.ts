@@ -2,10 +2,9 @@ import status from "http-status";
 import type { Report } from "../../types/model.types";
 import { AppError } from "../../utils/AppError";
 import { prisma } from "../../utils/prisma";
-import { log } from "console";
 
 const getAllReports = async () => {
-  const reports = await prisma.Report.all();
+  const reports = await prisma.Report.include("rider").all();
   return reports;
 };
 
@@ -39,13 +38,10 @@ const createReport = async (userId: string, reportData: Report) => {
       "You are not authorized to create a report.",
     );
   }
-  if (
-    user.role !== "ADMIN" &&
-    (!user.rider || user.rider.status !== "ACTIVE")
-  ) {
+  if (user.role === "ADMIN" || !user.rider || user.rider.status !== "ACTIVE") {
     throw new AppError(
       status.FORBIDDEN,
-      "Only admins and active riders can create daily reports.",
+      "Only active riders can create daily reports. Please contact the administrator if you believe this is an error.",
     );
   }
   const existingReport = await prisma.Report.where({
