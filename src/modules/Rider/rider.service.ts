@@ -20,10 +20,11 @@ const createRider = async (riderData: Rider, userId: string) => {
     );
   }
 
-  const newRider = await prisma.Rider.include("user").create({
-    ...riderData,
-    user: (u) => u.connect({ id: userId }),
-  });
+  const newRider = await prisma.Rider.include("user")
+    .create({
+      ...riderData,
+      user: (u) => u.connect({ id: userId }),
+    });
   return newRider;
 };
 
