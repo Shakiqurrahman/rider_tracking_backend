@@ -67,9 +67,9 @@ model Rider {
 model RidingAccount {
   id               Uuid                      @id @onCreate(uuid())
   name             String
-  accountEmail     String
+  accountEmail     String                    @unique
   accountPassword  String
-  deputyEmail      String
+  deputyEmail      String                    @unique
   deputyPassword   String
   documentNumber   String
   telephone        String?

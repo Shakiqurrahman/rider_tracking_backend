@@ -1391,6 +1391,16 @@
               "uniques": [
                 {
                   "columns": [
+                    "accountEmail"
+                  ]
+                },
+                {
+                  "columns": [
+                    "deputyEmail"
+                  ]
+                },
+                {
+                  "columns": [
                     "riderId"
                   ]
                 }
@@ -1684,7 +1694,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "39b831502339752f19abddfd747e809510c8a5e6e82019317418db19022f5d83"
+    "storageHash": "b366c042667a81e567c68c2284a80032eaad8b892462793d1a5071cbe6c6901b"
   },
   "execution": {
     "executionHash": "0396de57cab5b1a03f19070ca30ba03cefa7be893998be3e000d43d50964dc8a",

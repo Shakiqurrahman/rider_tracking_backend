@@ -1,0 +1,148 @@
+[
+  {
+    "id": "alterType.Report.totalHours",
+    "label": "Alter type of \"Report\".\"totalHours\" to float8",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "totalHours",
+        "table": "Report"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"totalHours\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Report",
+          "totalHours"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"totalHours\" on \"Report\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"totalHours\" to float8",
+        "sql": "ALTER TABLE \"public\".\"Report\" ALTER COLUMN \"totalHours\" TYPE float8 USING \"totalHours\"::float8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"totalHours\" has type \"double precision\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Report",
+          "totalHours",
+          "double precision"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "unique.RidingAccount.RidingAccount_accountEmail_key",
+    "label": "Add unique constraint on \"RidingAccount\" (accountEmail)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "RidingAccount_accountEmail_key",
+        "table": "RidingAccount"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"RidingAccount_accountEmail_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RidingAccount_accountEmail_key",
+          "public",
+          "\"public\".\"RidingAccount\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"RidingAccount_accountEmail_key\" on \"RidingAccount\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"RidingAccount_accountEmail_key\"",
+        "sql": "ALTER TABLE \"public\".\"RidingAccount\" ADD CONSTRAINT \"RidingAccount_accountEmail_key\" UNIQUE (\"accountEmail\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"RidingAccount_accountEmail_key\" exists on (accountEmail)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "RidingAccount_accountEmail_key",
+          "public",
+          "\"public\".\"RidingAccount\"",
+          "u",
+          "[\"accountEmail\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.RidingAccount.RidingAccount_deputyEmail_key",
+    "label": "Add unique constraint on \"RidingAccount\" (deputyEmail)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "RidingAccount_deputyEmail_key",
+        "table": "RidingAccount"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"RidingAccount_deputyEmail_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RidingAccount_deputyEmail_key",
+          "public",
+          "\"public\".\"RidingAccount\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"RidingAccount_deputyEmail_key\" on \"RidingAccount\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"RidingAccount_deputyEmail_key\"",
+        "sql": "ALTER TABLE \"public\".\"RidingAccount\" ADD CONSTRAINT \"RidingAccount_deputyEmail_key\" UNIQUE (\"deputyEmail\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"RidingAccount_deputyEmail_key\" exists on (deputyEmail)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "RidingAccount_deputyEmail_key",
+          "public",
+          "\"public\".\"RidingAccount\"",
+          "u",
+          "[\"deputyEmail\"]"
+        ]
+      }
+    ]
+  }
+]
